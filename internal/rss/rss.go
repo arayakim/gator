@@ -2,10 +2,12 @@ package rss
 
 import (
 	"context"
+	"database/sql"
 	"encoding/xml"
 	"html"
 	"io"
 	"net/http"
+	"time"
 )
 
 type RSSFeed struct {
@@ -59,4 +61,33 @@ func FetchFeed(ctx context.Context, feedURL string) (*RSSFeed, error) {
 	}
 
 	return feed, nil
+}
+
+func ParsePublishedAt(pubDate string) sql.NullTime {
+	layouts := []string{
+		time.RFC3339,
+		time.RFC3339Nano,
+		time.RFC1123Z,
+		time.RFC1123,
+		time.RFC822Z,
+		time.RFC822,
+		time.RFC850,
+		time.ANSIC,
+		"2006-01-02 15:04:05",
+		"2006-01-02",
+	}
+
+	for _, layout := range layouts {
+		parsedTime, err := time.Parse(layout, pubDate)
+		if err == nil {
+			return sql.NullTime{
+				Time:  parsedTime,
+				Valid: true,
+			}
+		}
+	}
+
+	return sql.NullTime{
+		Valid: false,
+	}
 }
